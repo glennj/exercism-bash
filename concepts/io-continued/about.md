@@ -45,7 +45,7 @@ The Bash Reference Manual, section 3.4 [Shell Parameters][parameters], says of a
 
 That is why the quotes in `today="$(date)"` are not strictly needed, although they do no harm.
 
-[parameters]: https://glennj.github.io/gnu/bash/bashref.html#Shell-Parameters
+[parameters]: https://www.gnu.org/software/bash/manual/bash.html#Shell-Parameters
 ~~~~
 
 As a shortcut, bash also provides `$(< file)`, which expands to the contents of a file, the same as `$(cat file)`.
@@ -255,7 +255,42 @@ wc -c <<< "$text"              # => 6
 printf '%s' "$text" | wc -c    # => 5
 ```
 
-If you also need to set variables in the current shell, as in the loop above, use `< <(printf '%s' "$text")`.
+### Reading a String One Character at a Time
+
+One way to visit each character of a string is to loop over its indices.
+`${#text}` is the length of the string, and `${text:i:1}` is the one character at position `i`.
+
+```bash
+text="a b*"
+for (( i = 0; i < ${#text}; i++ )); do
+    char=${text:i:1}
+    echo "<$char>"
+done
+```
+
+```plaintext
+<a>
+< >
+<b>
+<*>
+```
+
+Another way is to have `read` take one character at a time, with the `-n 1` option.
+`-d ''` stops `read` from treating a newline as the end of its input, so a newline is read like any other character.
+This loop prints the same four lines.
+
+```bash
+while IFS= read -r -d '' -n 1 char; do
+    echo "<$char>"
+done < <(printf '%s' "$text")
+```
+
+Here `printf` matters: `done <<< "$text"` would add a newline, and the loop would run a fifth time.
+
+The `for` loop lets you use the position of each character, and look at neighbouring characters.
+The `while` loop can also read the output of a command directly, without first storing it in a variable.
+There are also performance reasons to use a `while read` loop, which we will encounter in a later concept.
+In one test with a string of 100,000 characters, the `for` loop took about 24 seconds, and the `while read` loop took less than 0.5 seconds.
 
 ~~~~exercism/advanced
 ### Writing to a Process
